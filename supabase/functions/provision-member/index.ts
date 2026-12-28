@@ -64,6 +64,23 @@ async function findAuthUserByEmail(
   }
 }
 
+// Listing users fails for everyone if any one auth row is malformed, so prefer
+// the id stored on the member and only fall back to searching by email.
+async function findMemberAuthUser(
+  supabase: ReturnType<typeof createClient>,
+  authUserId: string | null | undefined,
+  email: string,
+) {
+  if (authUserId) {
+    const { data } = await supabase.auth.admin.getUserById(authUserId);
+    if (data?.user && normalizeEmail(data.user.email) === normalizeEmail(email)) {
+      return { user: data.user, error: null };
+    }
+  }
+
+  return findAuthUserByEmail(supabase, email);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -231,7 +248,7 @@ Deno.serve(async (req) => {
 
     const { data: existingMember, error: lookupError } = await supabase
       .from("members")
-      .select("email,name,role,can_be_assigned,super,receive_concern")
+      .select("email,name,role,can_be_assigned,super,receive_concern,auth_user_id")
       .ilike("email", oldEmail)
       .maybeSingle();
 
@@ -336,7 +353,11 @@ Deno.serve(async (req) => {
       return !error;
     };
 
-    let authLookup = await findAuthUserByEmail(supabase, storedEmail);
+    let authLookup = await findMemberAuthUser(
+      supabase,
+      existingMember.auth_user_id,
+      storedEmail,
+    );
 
     if (!authLookup.user && !authLookup.error && normalizeEmail(storedEmail) !== email) {
       authLookup = await findAuthUserByEmail(supabase, email);
@@ -416,7 +437,7 @@ Deno.serve(async (req) => {
 
     const { data: existingMember, error: existingError } = await supabase
       .from("members")
-      .select("email,name")
+      .select("email,name,auth_user_id")
       .eq("email", email)
       .maybeSingle();
 
@@ -458,8 +479,9 @@ Deno.serve(async (req) => {
       );
     }
 
-    const { user: authUser, error: authFindError } = await findAuthUserByEmail(
+    const { user: authUser, error: authFindError } = await findMemberAuthUser(
       supabase,
+      existingMember.auth_user_id,
       existingEmail,
     );
 
@@ -476,6 +498,16 @@ Deno.serve(async (req) => {
     }
 
     if (authUser?.id) {
+      // These rows reference the auth user and would block deleting it.
+      const { error: pushDeleteError } = await supabase
+        .from("push_subscriptions")
+        .delete()
+        .eq("user_id", authUser.id);
+
+      if (pushDeleteError) {
+        console.error("Failed to delete push subscriptions:", pushDeleteError);
+      }
+
       const { error: authDeleteError } = await supabase.auth.admin.deleteUser(
         authUser.id,
       );

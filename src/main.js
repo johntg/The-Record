@@ -3251,6 +3251,9 @@ window.deleteMember = async (memberEmail) => {
     if (!result.ok) {
       console.error("Delete error:", result.error);
       await showModalAlert(t("error_delete_member", { error: result.error }));
+      // The member row may be gone even if removing the sign-in account failed.
+      await fetchReferenceData();
+      renderAdminPage();
       return;
     }
 
