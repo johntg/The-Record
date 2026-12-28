@@ -1,10 +1,10 @@
 import {
   getAssignmentFieldCandidates,
   isCompletedValue,
-  resolveReleaseAnnouncedUnitsField,
   resolveSettingApartByField,
   resolveSettingApartDoneField,
 } from "../utils/app-utils.js";
+import { getOutstandingStakeBusiness, isReleaseRow } from "./stake-business.js";
 
 const STAKE_BUSINESS_STRINGS = {
   en: {
@@ -290,54 +290,9 @@ function buildUnitSection(
 function buildSustainSetApartReleaseReport(rows, lang = "en", allUnits = []) {
   const unitsSet = new Set(rows.map((row) => row.unit).filter(Boolean));
   const units = Array.from(unitsSet).sort();
-  const isInProgress = (row) =>
-    String(row.status || "").trim() === "In Progress";
-
-  const normalizeUnit = (unit) =>
-    String(unit || "")
-      .toLowerCase()
-      .trim();
-
-  // Stake business is conducted in every ward; ward business only in its own ward.
-  const wardUnits = allUnits.filter((unit) => unit && unit !== "Stake");
-  const getRequiredUnits = (row) =>
-    row.unit === "Stake" ? wardUnits : [row.unit].filter(Boolean);
-
-  const hasBeenConductedInAllUnits = (row, conductedUnitsField) => {
-    const conducted = new Set(
-      (Array.isArray(row[conductedUnitsField]) ? row[conductedUnitsField] : [])
-        .map(normalizeUnit)
-        .filter(Boolean),
-    );
-    // Ticking "Stake" (e.g. conducted at stake conference) completes a Stake item.
-    if (row.unit === "Stake" && conducted.has(normalizeUnit("Stake"))) {
-      return true;
-    }
-    const required = getRequiredUnits(row);
-    if (!required.length) return false;
-    return required.every((unit) => conducted.has(normalizeUnit(unit)));
-  };
-
-  const releases = rows.filter(
-    (row) =>
-      String(row.type || "").toUpperCase() === "RELEASE" &&
-      isInProgress(row) &&
-      isCompletedValue(row.interviewed) &&
-      !hasBeenConductedInAllUnits(row, resolveReleaseAnnouncedUnitsField(row)),
-  );
-
-  const isSustained = (row) =>
-    String(row.status || "").trim().toLowerCase() === "sustained";
-
-  const toSustain = rows.filter(
-    (row) =>
-      String(row.type || "").toUpperCase() !== "RELEASE" &&
-      isInProgress(row) &&
-      !isSustained(row) &&
-      isCompletedValue(row.interviewed) &&
-      (isCompletedValue(row.sp_approved) || isCompletedValue(row.hc_sustained)) &&
-      !hasBeenConductedInAllUnits(row, "units_sustained"),
-  );
+  const outstanding = getOutstandingStakeBusiness(rows, allUnits);
+  const releases = outstanding.filter(isReleaseRow);
+  const toSustain = outstanding.filter((row) => !isReleaseRow(row));
   const reportSections = [];
 
   const stakeReleases = releases.filter((row) => row.unit === "Stake");

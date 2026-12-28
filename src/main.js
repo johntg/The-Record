@@ -1,3 +1,4 @@
+import { createReportBackPage } from "./ui/report-back-page.js";
 import "./style.css";
 
 import { loadLocale, setLang, getCurrentLang, t } from "./i18n/index.js";
@@ -1499,7 +1500,7 @@ function renderReportsPage() {
 
   reportsPage.innerHTML = `
     <section class="reports-header">
-      <h2>${t("nav_reports")}</h2>
+      <h2>${t("nav_get_lists")}</h2>
       <p>${t("reports_subtitle")}</p>
     </section>
 
@@ -1548,6 +1549,22 @@ function renderReportsPage() {
       ${actionButtons}
     </article>
   `;
+}
+
+function renderReportBackPage() {
+  const reportBackPage = document.getElementById("report-back-page");
+  if (!reportBackPage) return;
+
+  [
+    "data-list",
+    "reports-page",
+    "admin-page",
+    "notifications-page",
+    "inbox-page",
+    "archive-page",
+  ].forEach((id) => document.getElementById(id)?.classList.add("hidden"));
+  reportBackPage.classList.remove("hidden");
+  reportBack.render();
 }
 
 function renderArchivePage() {
@@ -1647,6 +1664,12 @@ function renderCurrentPage() {
   const isNotifications = appState.currentPage === "notifications";
   const isInbox = appState.currentPage === "inbox";
   syncFabVisibility(appState.currentPage !== "callings");
+
+  if (appState.currentPage === "report-back") {
+    renderReportBackPage();
+    return;
+  }
+  document.getElementById("report-back-page")?.classList.add("hidden");
 
   if (isAdmin) {
     if (!isSuperAdmin()) {
@@ -1944,6 +1967,7 @@ const cardsRenderer = createCardsRenderer({
 });
 
 function renderCards() {
+  document.getElementById("report-back-page")?.classList.add("hidden");
   const adminPage = document.getElementById("admin-page");
   const reportsPage = document.getElementById("reports-page");
   const notificationsPage = document.getElementById("notifications-page");
@@ -1996,6 +2020,14 @@ const callingsActions = createCallingsActions({
   showConcernNoticeModal: () => window.showConcernNoticeModal(),
   sendConcernEmail,
   getTableName,
+});
+
+const reportBack = createReportBackPage({
+  appState,
+  supabase,
+  getTableName,
+  fetchCallings,
+  showToast: (message) => window.showToast(message),
 });
 
 window.showToast = (message) => {
@@ -2120,11 +2152,23 @@ window.toggleCallingScope = () => {
 
 window.toggleDatabaseMode = toggleDatabaseMode;
 
-window.togglePage = () => {
-  appState.currentPage =
-    appState.currentPage === "callings" ? "reports" : "callings";
+window.openCallingsPage = () => {
+  appState.currentPage = "callings";
   renderHeader();
   renderCurrentPage();
+};
+
+window.openReportsPage = () => {
+  appState.currentPage = "reports";
+  renderHeader();
+  renderCurrentPage();
+};
+
+window.openReportBackPage = () => {
+  appState.currentPage = "report-back";
+  renderHeader();
+  renderCurrentPage();
+  reportBack.open();
 };
 
 window.toggleAdminPage = () => {
