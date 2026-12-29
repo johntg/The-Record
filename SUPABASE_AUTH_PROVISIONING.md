@@ -266,14 +266,9 @@ Required frontend env values:
 
 ```env
 VITE_MEMBER_PROVISION_URL=https://your-secure-endpoint.example.com/provision-member
-VITE_MEMBER_PROVISION_TOKEN=replace_with_shared_secret
 ```
 
-Required server-side secret value (for your endpoint runtime):
-
-```env
-MEMBER_PROVISION_TOKEN=replace_with_shared_secret
-```
+No shared token is needed. The app sends the signed-in user's access token, and the function only accepts requests from members with `super = true`. Never put a secret in a `VITE_` variable: those values are published in the website's code.
 
 An example Supabase Edge Function template is included in this repo:
 
@@ -281,7 +276,7 @@ An example Supabase Edge Function template is included in this repo:
 
 That function:
 
-1. validates the shared token
+1. checks that the caller is signed in and is a super admin
 2. supports `action: create | update | delete`
 3. creates (or confirms existing) auth user with Admin API on create
 4. updates member row and syncs auth user updates on update (name metadata and email when changed)

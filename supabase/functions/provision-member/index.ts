@@ -8,7 +8,6 @@ const corsHeaders = {
 };
 
 type ProvisionRequest = {
-  token?: string;
   action?: "create" | "update" | "delete";
   oldEmail?: string;
   email?: string;
@@ -81,6 +80,41 @@ async function findMemberAuthUser(
   return findAuthUserByEmail(supabase, email);
 }
 
+// This function runs with full database access, so it must decide for itself who
+// may use it. Never rely on a shared secret: anything the app sends is public.
+async function rejectUnlessSuperAdmin(
+  supabase: ReturnType<typeof createClient>,
+  req: Request,
+): Promise<{ status: number; error: string } | null> {
+  const accessToken = (req.headers.get("Authorization") || "")
+    .replace(/^Bearer\s+/i, "")
+    .trim();
+  const signInRequired = {
+    status: 401,
+    error: "Please sign in again to manage members.",
+  };
+  if (!accessToken) return signInRequired;
+
+  const { data, error } = await supabase.auth.getUser(accessToken);
+  const callerEmail = normalizeEmail(data?.user?.email);
+  if (error || !callerEmail) return signInRequired;
+
+  const { data: superAdmins, error: lookupError } = await supabase
+    .from("members")
+    .select("email")
+    .eq("super", true);
+  if (lookupError) {
+    return { status: 500, error: "Could not check your permissions." };
+  }
+
+  const isSuperAdmin = (superAdmins || []).some(
+    (member) => normalizeEmail(member.email) === callerEmail,
+  );
+  return isSuperAdmin
+    ? null
+    : { status: 403, error: "Only super admins can manage members." };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -91,38 +125,6 @@ Deno.serve(async (req) => {
       status: 405,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  }
-
-  const body = (await req.json().catch(() => ({}))) as ProvisionRequest;
-
-  const expectedToken = Deno.env.get("MEMBER_PROVISION_TOKEN") || "";
-  // console.log("Expected token:", expectedToken);
-  // console.log("Received token:", body.token);
-
-  if (!expectedToken) {
-    return new Response(
-      JSON.stringify({ error: "MEMBER_PROVISION_TOKEN is not configured." }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
-  }
-
-  if (body.token !== expectedToken) {
-    return new Response(
-      JSON.stringify({
-        error: "Unauthorized.",
-        debug: {
-          receivedLength: body.token?.length || 0,
-          expectedLength: expectedToken.length,
-        },
-      }),
-      {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
   }
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -140,6 +142,22 @@ Deno.serve(async (req) => {
     );
   }
 
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+
+  const denied = await rejectUnlessSuperAdmin(supabase, req);
+  if (denied) {
+    return new Response(JSON.stringify({ error: denied.error }), {
+      status: denied.status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const body = (await req.json().catch(() => ({}))) as ProvisionRequest;
   const action = body.action || "create";
   const oldEmail = normalizeEmail(body.oldEmail);
   const email = normalizeEmail(body.email);
@@ -157,13 +175,6 @@ Deno.serve(async (req) => {
       },
     );
   }
-
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
 
   if (action === "create") {
     const createResult = await supabase.auth.admin.createUser({

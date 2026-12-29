@@ -189,7 +189,6 @@ const concernEmailToken = import.meta.env.VITE_CONCERN_EMAIL_TOKEN || "";
 
 // Member provision configuration
 const memberProvisionUrl = import.meta.env.VITE_MEMBER_PROVISION_URL || "";
-const memberProvisionToken = import.meta.env.VITE_MEMBER_PROVISION_TOKEN || "";
 
 const appState = {
   callings: [],
@@ -1885,20 +1884,22 @@ async function provisionMemberWithServer(memberPayload) {
     };
   }
 
-  const payload = {
-    token: memberProvisionToken,
-    ...memberPayload,
-  };
-
   try {
+    // The server checks that this signed-in person is a super admin.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) {
+      return { ok: false, error: "Please sign in again to manage members." };
+    }
+
     const response = await fetch(memberProvisionUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${supabaseKey}`,
+        Authorization: `Bearer ${accessToken}`,
         apikey: supabaseKey,
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(memberPayload),
     });
 
     let responseBody = null;
