@@ -117,8 +117,8 @@
   "error_archive_in_progress": "Kāore e āhei ana ki te kōpaki i tētahi tūāhua 'E Haere Ana'. Huria te āhua.",
   "confirm_delete_mistake": "Kua tohua tēnei tūāhua ko \"Hapa: MUKUA\".\n\nIngoa: {name}\n\nPāwhiri OK ki te mukua tūturu mai i te papaarorau.\nKāore e āhei ana ki te whakahoki.",
   "confirm_archive": "Kōpaki tēnei tūāhua?",
-  "error_perm_delete_failed": "I hapa te mukua tūturu i te tūāhua: {message}\n\nKāore i kitea te rekoata i ētahi o ngā tūtohi papaarorau. Tērā pea kua mukua kē.",
-  "error_archive_failed": "I hapa te kōpaki i te tūāhua: {message}\n\nKāore i kitea te rekoata i ētahi o ngā tūtohi papaarorau. Tērā pea kua kōpakina kē.",
+  "error_perm_delete_failed": "I hapa te mukua tūturu i te tūāhua: {message}",
+  "error_archive_failed": "I hapa te kōpaki i te tūāhua: {message}",
 
   "reports_subtitle": "TĪPAKO PŪRONGO KA WAIHANGA",
   "report_stake_business": "Mahi Tāhū i ngā wāhanga",

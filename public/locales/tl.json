@@ -117,8 +117,8 @@
   "error_archive_in_progress": "Hindi maaaring i-arkibo ang aytem na may katayuang 'In Progress'. Pakibago ang katayuan.",
   "confirm_delete_mistake": "Ang aytem na ito ay minarkahan na \"Pagkakamali: BURAHIN\".\n\nPangalan: {name}\n\nPindutin ang OK upang permanenteng alisin ito mula sa database.\nHindi ito maaaring ibalik.",
   "confirm_archive": "I-arkibo ang aytem na ito?",
-  "error_perm_delete_failed": "Hindi permanenteng nabura ang aytem: {message}\n\nHindi nahanap ang rekord sa alinman sa database table. Maaaring nabura na ito.",
-  "error_archive_failed": "Hindi na-arkibo ang aytem: {message}\n\nHindi nahanap ang rekord sa alinman sa database table. Maaaring na-arkibo na ito.",
+  "error_perm_delete_failed": "Hindi permanenteng nabura ang aytem: {message}",
+  "error_archive_failed": "Hindi na-arkibo ang aytem: {message}",
 
   "reports_subtitle": "PUMILI NG ULAT PAGKATAPOS GUMAWA",
   "report_stake_business": "Negosyo ng Estaka sa mga unit",
