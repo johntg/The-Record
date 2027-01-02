@@ -481,6 +481,9 @@ window.subscribeToNotifications = async () => {
 };
 
 async function applyBuildVersionToCreditLine() {
+  const yearNode = document.getElementById("copyright-year");
+  if (yearNode) yearNode.textContent = String(new Date().getFullYear());
+
   const versionNode = document.getElementById("app-version");
   if (!versionNode) return;
 
