@@ -196,7 +196,7 @@ export async function renderHeader({
       <div class="business-menu" id="business-menu">
         <button type="button" id="business-menu-btn" onclick="window.toggleBusinessMenu()" aria-expanded="false" aria-controls="business-dropdown">${t("nav_reports")} <span aria-hidden="true">▾</span></button>
         <div id="business-dropdown" class="business-dropdown hidden">
-          <button type="button" onclick="window.openReportsPage()">${t("nav_get_lists")}</button>
+          <button type="button" onclick="window.openReportsPage()">${t("nav_get_business")}</button>
           <button type="button" onclick="window.openReportBackPage()">${t("nav_report_back")}</button>
         </div>
       </div>

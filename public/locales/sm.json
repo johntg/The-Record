@@ -1,6 +1,6 @@
 {
   "nav_reports": "Pisinisi",
-  "nav_get_lists": "Maua Lisi",
+  "nav_get_business": "Maua pisinisi",
   "nav_report_back": "Lipoti i tua",
   "report_back_question": "Pe ua fa'aalia le pisinisi a le siteki o lo'o i ai nei? Filifili uarota ta'itasi na e fa'atautaia ai le pisinisi.",
   "report_back_all_done": "E leai se pisinisi a le siteki o lo'o fa'atali e fa'aalia.",
@@ -135,6 +135,7 @@
   "error_perm_delete_failed": "Na le mafai ona tape tumau le mea: {message}\n\nE le'i maua le fa'amaumauga i so'o se laulau o le faleola. Atonu ua uma ona tapea.",
   "error_archive_failed": "Na le mafai ona fa'aputu le mea: {message}\n\nE le'i maua le fa'amaumauga i so'o se laulau o le faleola. Atonu ua uma ona fa'aputu.",
 
+  "reports_heading": "Maua pisinisi ma isi lipoti",
   "reports_subtitle": "FILIFILI LE LIPOTI SOSOO AI FA'AGAOSI",
   "report_stake_business": "Galuega a le Fa'apotopotoga i Itu",
   "report_awaiting_hc": "Vaevaega O Lo'o Fa'atali Fa'atūinaga a le SHC",

@@ -1,6 +1,6 @@
 {
   "nav_reports": "Business",
-  "nav_get_lists": "Get Lists",
+  "nav_get_business": "Get business",
   "nav_report_back": "Report back",
   "report_back_question": "Has the current stake business been presented? Select each ward where you conducted the business.",
   "report_back_all_done": "There is no stake business waiting to be presented.",
@@ -137,6 +137,7 @@
   "error_perm_delete_failed": "Failed to permanently delete item: {message}\n\nThe record was not found in either database table. It may have already been deleted.",
   "error_archive_failed": "Failed to archive item: {message}\n\nThe record was not found in either database table. It may have already been archived.",
 
+  "reports_heading": "Get business and other reports",
   "reports_subtitle": "SELECT REPORT THEN GENERATE",
   "report_stake_business": "Stake Business in units",
   "report_awaiting_hc": "Calls Awaiting HC Sustaining",

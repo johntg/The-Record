@@ -1,6 +1,6 @@
 {
   "nav_reports": "Mahi",
-  "nav_get_lists": "Tikina ngā Rārangi",
+  "nav_get_business": "Tikina ngā mahi",
   "nav_report_back": "Pūrongo mai",
   "report_back_question": "Kua whakaatuhia te mahi Tāhū o nāianei? Tīpakohia ia pāriha i whakahaerehia ai e koe te mahi.",
   "report_back_all_done": "Karekau he mahi Tāhū e tatari ana kia whakaatuhia.",
@@ -135,6 +135,7 @@
   "error_perm_delete_failed": "I hapa te mukua tūturu i te tūāhua: {message}\n\nKāore i kitea te rekoata i ētahi o ngā tūtohi papaarorau. Tērā pea kua mukua kē.",
   "error_archive_failed": "I hapa te kōpaki i te tūāhua: {message}\n\nKāore i kitea te rekoata i ētahi o ngā tūtohi papaarorau. Tērā pea kua kōpakina kē.",
 
+  "reports_heading": "Tikina ngā mahi me ētahi atu pūrongo",
   "reports_subtitle": "TĪPAKO PŪRONGO KA WAIHANGA",
   "report_stake_business": "Mahi Tāhū i ngā wāhanga",
   "report_awaiting_hc": "Ngā Karangatanga e Tatari Ana ki te Tautoko HC",

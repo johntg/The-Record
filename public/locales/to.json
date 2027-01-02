@@ -1,6 +1,6 @@
 {
   "nav_reports": "Pisinisi",
-  "nav_get_lists": "Maʻu ha ngaahi Lisi",
+  "nav_get_business": "Maʻu ʻa e pisinisi",
   "nav_report_back": "Lipooti mai",
   "report_back_question": "Kuo ʻosi ʻoatu nai ʻa e pisinisi fakasiteiki lolotongá? Fili ʻa e uooti takitaha naʻá ke fakahoko ai ʻa e pisinisí.",
   "report_back_all_done": "ʻOku ʻikai ha pisinisi fakasiteiki ʻoku tatali ke ʻoatu.",
@@ -135,6 +135,7 @@
   "error_perm_delete_failed": "ʻOku ʻikai lava ke fakaʻauha tumau ʻa e meʻa: {message}\n\nNaʻe ʻikai maʻu ʻa e fakamatala ʻi ha meʻa ngāue ʻo e tīpōsiti. ʻE ʻosi fakaʻauha.",
   "error_archive_failed": "ʻOku ʻikai lava ke tauhi ʻa e meʻa: {message}\n\nNaʻe ʻikai maʻu ʻa e fakamatala ʻi ha meʻa ngāue ʻo e tīpōsiti. ʻE ʻosi tauhi.",
 
+  "reports_heading": "Maʻu ʻa e pisinisi mo e ngaahi lipooti kehe",
   "reports_subtitle": "FILI HA LIPOTI ʻO NGAOHI",
   "report_stake_business": "Ngāue ʻa e Teipā ʻi Ngāahi ʻŪtu",
   "report_awaiting_hc": "Ngāahi Ngāue ʻOku Taʻofi ki he Poupou ʻa e SHC",

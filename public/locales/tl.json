@@ -1,6 +1,6 @@
 {
   "nav_reports": "Negosyo",
-  "nav_get_lists": "Kumuha ng mga Listahan",
+  "nav_get_business": "Kunin ang negosyo",
   "nav_report_back": "Mag-ulat",
   "report_back_question": "Naiharap na ba ang kasalukuyang negosyo ng Estaka? Piliin ang bawat ward kung saan mo isinagawa ang negosyo.",
   "report_back_all_done": "Walang negosyo ng Estaka na naghihintay na iharap.",
@@ -135,6 +135,7 @@
   "error_perm_delete_failed": "Hindi permanenteng nabura ang aytem: {message}\n\nHindi nahanap ang rekord sa alinman sa database table. Maaaring nabura na ito.",
   "error_archive_failed": "Hindi na-arkibo ang aytem: {message}\n\nHindi nahanap ang rekord sa alinman sa database table. Maaaring na-arkibo na ito.",
 
+  "reports_heading": "Kunin ang negosyo at iba pang mga ulat",
   "reports_subtitle": "PUMILI NG ULAT PAGKATAPOS GUMAWA",
   "report_stake_business": "Negosyo ng Estaka sa mga unit",
   "report_awaiting_hc": "Mga Tawag na Naghihintay ng Suporta ng HC",

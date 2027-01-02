@@ -1500,7 +1500,7 @@ function renderReportsPage() {
 
   reportsPage.innerHTML = `
     <section class="reports-header">
-      <h2>${t("nav_get_lists")}</h2>
+      <h2>${t("reports_heading")}</h2>
       <p>${t("reports_subtitle")}</p>
     </section>
 
