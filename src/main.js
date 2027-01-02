@@ -39,13 +39,55 @@ const PUBLIC_VAPID_KEY =
   "BEic-4qILB0TTH_oPnkuEm9xgRcH2fvvX8pELjH7VgLxIU_gezvKZaEp_P95f7AF_wJ8VXvIM0_VwG8dpt60Vfg";
 
 import createPushSubscription from "./utils/notifications.js";
+import { clearSiteStorage, getAuthStorageKey } from "./auth/site-storage.js";
 
 // Single database with mode-based table prefixes
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 const supabase =
-  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+  supabaseUrl && supabaseKey
+    ? createClient(supabaseUrl, supabaseKey, {
+        global: { fetch: fetchAndCheckSession },
+      })
+    : null;
+
+// ─── LOST SIGN-IN DETECTION ─────────────────────────────────────────────────
+// A session can disappear while the app is open, for example when storage is
+// cleared in another tab. supabase-js then sends requests as signed out, and the
+// screen still looks signed in. Reload instead: startup restores the session
+// from the cookie, or shows the login screen.
+
+const AUTH_STORAGE_KEY = supabaseUrl ? getAuthStorageKey(supabaseUrl) : "";
+const SESSION_LOST_FLAG = "tr-session-lost";
+let isLeavingPage = false; // set by logout, which does its own reload
+
+function reloadIfSessionLost() {
+  if (isLeavingPage || !appState.currentUser) return;
+  // Still stored means a temporary problem, such as being offline
+  if (localStorage.getItem(AUTH_STORAGE_KEY)) return;
+
+  isLeavingPage = true;
+  console.warn("[session] Sign-in lost, reloading");
+  sessionStorage.setItem(SESSION_LOST_FLAG, "1");
+  window.location.reload();
+}
+
+function fetchAndCheckSession(input, init) {
+  const isSignedOutRequest =
+    String(input?.url || input).includes("/rest/v1/") &&
+    new Headers(init?.headers).get("Authorization") === `Bearer ${supabaseKey}`;
+  if (isSignedOutRequest) reloadIfSessionLost();
+
+  return fetch(input, init);
+}
+
+// Fires when another tab changes storage. A null key means it was all cleared.
+window.addEventListener("storage", (event) => {
+  if (event.key === null || event.key === AUTH_STORAGE_KEY) {
+    reloadIfSessionLost();
+  }
+});
 
 // ─── DB-BACKED SESSION PERSISTENCE ──────────────────────────────────────────
 // After every OTP login the Supabase refresh_token is saved to the
@@ -59,12 +101,15 @@ const supabase =
 // live session via supabase.auth.refreshSession(). The UUID IS the credential;
 // 122-bit entropy from gen_random_uuid() makes it unguessable.
 
-const SESSION_COOKIE = "tr-sid";
+// Each site has its own cookie, as live and staging share an origin. The old
+// shared name is still read so that existing sign-ins carry over.
+const LEGACY_SESSION_COOKIE = "tr-sid";
+const SESSION_COOKIE = `${LEGACY_SESSION_COOKIE}-${AUTH_STORAGE_KEY}`;
 const SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 30; // 30 days, rolling
 
-function getSessionCookie() {
+function readCookie(name) {
   const match = document.cookie.match(
-    new RegExp("(?:^|;)\\s*" + SESSION_COOKIE + "=([^;]+)"),
+    new RegExp("(?:^|;)\\s*" + name + "=([^;]+)"),
   );
   return match ? match[1] : null;
 }
@@ -78,8 +123,8 @@ function setSessionCookie(token) {
   ].join("; ");
 }
 
-function clearSessionCookie() {
-  document.cookie = `${SESSION_COOKIE}=; max-age=0; path=/; SameSite=Strict`;
+function clearCookie(name) {
+  document.cookie = `${name}=; max-age=0; path=/; SameSite=Strict`;
 }
 
 // Called after every successful OTP verification.
@@ -112,7 +157,10 @@ async function saveDbSession(session) {
 async function restoreDbSession() {
   if (!supabase) return null;
 
-  const token = getSessionCookie();
+  const cookieName = readCookie(SESSION_COOKIE)
+    ? SESSION_COOKIE
+    : LEGACY_SESSION_COOKIE;
+  const token = readCookie(cookieName);
   if (!token) return null;
 
   console.log("[session] Attempting DB session restore…");
@@ -124,7 +172,8 @@ async function restoreDbSession() {
 
   if (error || !data?.length) {
     console.warn("[session] DB session not found or expired");
-    clearSessionCookie();
+    // A legacy cookie we don't recognise may belong to the other site
+    clearCookie(SESSION_COOKIE);
     return null;
   }
 
@@ -136,7 +185,7 @@ async function restoreDbSession() {
 
   if (refreshError || !refreshed?.session) {
     console.warn("[session] Token refresh failed:", refreshError?.message);
-    clearSessionCookie();
+    clearCookie(cookieName);
     return null;
   }
 
@@ -151,6 +200,7 @@ async function restoreDbSession() {
 
   // Step 4: roll the cookie expiry
   setSessionCookie(token);
+  if (cookieName === LEGACY_SESSION_COOKIE) clearCookie(cookieName);
 
   console.log("[session] DB session restored");
   return refreshed.session.user;
@@ -158,10 +208,22 @@ async function restoreDbSession() {
 
 // Called on logout — removes this device's DB row and clears the cookie.
 async function deleteDbSession() {
-  const token = getSessionCookie();
-  clearSessionCookie();
-  if (!token || !supabase) return;
-  await supabase.from("user_sessions").delete().eq("id", token);
+  const token = readCookie(SESSION_COOKIE);
+  const legacyToken = readCookie(LEGACY_SESSION_COOKIE);
+  clearCookie(SESSION_COOKIE);
+  const tokens = [token, legacyToken].filter(Boolean);
+  if (!tokens.length || !supabase) return;
+
+  const { data } = await supabase
+    .from("user_sessions")
+    .delete()
+    .in("id", tokens)
+    .select("id");
+
+  // Only clear the legacy cookie if it was ours, not the other site's
+  if (data?.some((row) => row.id === legacyToken)) {
+    clearCookie(LEGACY_SESSION_COOKIE);
+  }
 }
 
 // Helper function to get table name based on current mode
@@ -2484,6 +2546,8 @@ window.resetCacheAndReload = async () => {
   const confirmed = await showModalConfirm(t("confirm_reset_cache"));
   if (!confirmed) return;
 
+  isLeavingPage = true;
+
   try {
     await supabase.auth.signOut();
   } catch {
@@ -2506,7 +2570,7 @@ window.resetCacheAndReload = async () => {
     console.warn("Cache reset encountered an issue:", error);
   }
 
-  localStorage.clear();
+  clearSiteStorage(localStorage, AUTH_STORAGE_KEY);
   window.location.reload();
 };
 
@@ -2696,7 +2760,10 @@ function renderLogin() {
     document.getElementById("email-input").value = userEmail;
     showCodeStep(userEmail);
     message.textContent = t("login_code_instruction");
+  } else if (sessionStorage.getItem(SESSION_LOST_FLAG)) {
+    message.textContent = t("login_session_expired");
   }
+  sessionStorage.removeItem(SESSION_LOST_FLAG);
 
   // Step 1: Request the OTP
   requestForm.addEventListener("submit", async (event) => {
@@ -2839,6 +2906,8 @@ window.confirmLogout = async () => {
 };
 
 window.logout = async () => {
+  isLeavingPage = true;
+
   // Remove this device's DB session row and cookie before signing out
   await deleteDbSession();
 
@@ -2848,7 +2917,7 @@ window.logout = async () => {
     console.warn("Supabase sign out failed:", error);
   }
 
-  localStorage.clear();
+  clearSiteStorage(localStorage, AUTH_STORAGE_KEY);
   window.location.reload();
 };
 
@@ -3281,6 +3350,7 @@ async function startApp() {
 
   supabase.auth.onAuthStateChange((event) => {
     console.log("Auth state changed:", event);
+    if (event === "SIGNED_OUT") reloadIfSessionLost();
   });
 
   const {
@@ -3334,6 +3404,7 @@ async function startApp() {
     return;
   }
 
+  sessionStorage.removeItem(SESSION_LOST_FLAG);
   appState.currentUser = user;
   appState.currentMember = matchedMember;
   appState.currentRole = String(matchedMember.role || "")
