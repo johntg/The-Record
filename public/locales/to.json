@@ -117,8 +117,8 @@
   "error_archive_in_progress": "ʻOku ʻikai lava ke tauhi ha meʻa ʻoku ʻi he tuʻunga ʻOku Fakahoko. Kātaki liliu ʻa e tuʻunga.",
   "confirm_delete_mistake": "ʻOku ʻi he meʻa ko ʻeni \"Hala: FAKAʻAUHA\".\n\nHingoa: {name}\n\nLomiʻi OK ke tohoaki tumau mei he tīpōsiti.\nʻOku ʻikai lava ke fakafoʻou eni.",
   "confirm_archive": "Tauhi ʻa e meʻa ko ʻeni?",
-  "error_perm_delete_failed": "ʻOku ʻikai lava ke fakaʻauha tumau ʻa e meʻa: {message}\n\nNaʻe ʻikai maʻu ʻa e fakamatala ʻi ha meʻa ngāue ʻo e tīpōsiti. ʻE ʻosi fakaʻauha.",
-  "error_archive_failed": "ʻOku ʻikai lava ke tauhi ʻa e meʻa: {message}\n\nNaʻe ʻikai maʻu ʻa e fakamatala ʻi ha meʻa ngāue ʻo e tīpōsiti. ʻE ʻosi tauhi.",
+  "error_perm_delete_failed": "ʻOku ʻikai lava ke fakaʻauha tumau ʻa e meʻa: {message}",
+  "error_archive_failed": "ʻOku ʻikai lava ke tauhi ʻa e meʻa: {message}",
 
   "reports_subtitle": "FILI HA LIPOTI ʻO NGAOHI",
   "report_stake_business": "Ngāue ʻa e Teipā ʻi Ngāahi ʻŪtu",

@@ -119,8 +119,8 @@
   "error_archive_in_progress": "Item with a status of 'In Progress' cannot be archived. Please change the status.",
   "confirm_delete_mistake": "This item is marked \"Mistake: DELETE\".\n\nName: {name}\n\nPress OK to permanently remove it from the database.\nThis cannot be undone.",
   "confirm_archive": "Archive this item?",
-  "error_perm_delete_failed": "Failed to permanently delete item: {message}\n\nThe record was not found in either database table. It may have already been deleted.",
-  "error_archive_failed": "Failed to archive item: {message}\n\nThe record was not found in either database table. It may have already been archived.",
+  "error_perm_delete_failed": "Failed to permanently delete item: {message}",
+  "error_archive_failed": "Failed to archive item: {message}",
 
   "reports_subtitle": "SELECT REPORT THEN GENERATE",
   "report_stake_business": "Stake Business in units",
