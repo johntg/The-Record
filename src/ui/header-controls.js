@@ -123,8 +123,7 @@ export async function renderHeader({
   const scopeLabel = appState.showAllCallingsForStake
     ? t("nav_my_assignments")
     : t("nav_all_callings");
-  const pageToggleLabel =
-    appState.currentPage === "callings" ? t("nav_reports") : t("nav_callings");
+  const showCallingsButton = appState.currentPage !== "callings";
   const isTraining = appState.dbMode === "training";
   const header = documentRef.createElement("header");
   header.className = "main-header";
@@ -189,7 +188,18 @@ export async function renderHeader({
 
   <div class="main-header-center">
     <div class="main-header-actions">
-      <button onclick="window.togglePage()">${pageToggleLabel}</button>
+      ${
+        showCallingsButton
+          ? `<button onclick="window.openCallingsPage()">${t("nav_callings")}</button>`
+          : ""
+      }
+      <div class="business-menu" id="business-menu">
+        <button type="button" id="business-menu-btn" onclick="window.toggleBusinessMenu()" aria-expanded="false" aria-controls="business-dropdown">${t("nav_reports")} <span aria-hidden="true">▾</span></button>
+        <div id="business-dropdown" class="business-dropdown hidden">
+          <button type="button" onclick="window.openReportsPage()">${t("nav_get_business")}</button>
+          <button type="button" onclick="window.openReportBackPage()">${t("nav_report_back")}</button>
+        </div>
+      </div>
       ${
         showScopeToggle
           ? `<button onclick="window.toggleCallingScope()">${scopeLabel}</button>`
@@ -256,6 +266,13 @@ export async function renderHeader({
     app.appendChild(reports);
   }
 
+  if (!documentRef.getElementById("report-back-page")) {
+    const reportBack = documentRef.createElement("div");
+    reportBack.id = "report-back-page";
+    reportBack.className = "reports-page hidden";
+    app.appendChild(reportBack);
+  }
+
   if (!documentRef.getElementById("admin-page")) {
     const admin = documentRef.createElement("div");
     admin.id = "admin-page";
@@ -309,6 +326,42 @@ export async function renderHeader({
   window.closeLangMenu = () => {
     documentRef.getElementById("settings-dropdown")?.classList.add("hidden");
     document.removeEventListener("click", window._langMenuOutsideClick);
+  };
+
+  // Clear listeners left over if the header re-rendered while the menu was open
+  window.closeBusinessMenu?.();
+
+  const onBusinessMenuOutsideClick = (e) => {
+    if (!e.target.closest("#business-menu")) window.closeBusinessMenu();
+  };
+  const onBusinessMenuKeydown = (e) => {
+    if (e.key !== "Escape") return;
+    window.closeBusinessMenu();
+    documentRef.getElementById("business-menu-btn")?.focus();
+  };
+
+  window.closeBusinessMenu = () => {
+    documentRef.getElementById("business-dropdown")?.classList.add("hidden");
+    documentRef
+      .getElementById("business-menu-btn")
+      ?.setAttribute("aria-expanded", "false");
+    documentRef.removeEventListener("click", onBusinessMenuOutsideClick);
+    documentRef.removeEventListener("keydown", onBusinessMenuKeydown);
+  };
+
+  window.toggleBusinessMenu = () => {
+    const dropdown = documentRef.getElementById("business-dropdown");
+    if (!dropdown) return;
+    if (!dropdown.classList.contains("hidden")) {
+      window.closeBusinessMenu();
+      return;
+    }
+    dropdown.classList.remove("hidden");
+    documentRef
+      .getElementById("business-menu-btn")
+      ?.setAttribute("aria-expanded", "true");
+    documentRef.addEventListener("click", onBusinessMenuOutsideClick);
+    documentRef.addEventListener("keydown", onBusinessMenuKeydown);
   };
 
   const refreshIcon = documentRef.getElementById("refreshicon");
