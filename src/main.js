@@ -1728,98 +1728,39 @@ async function archiveCallingRecord(id, options = {}) {
     }
   }
 
-  let error;
-
-  // Get current mode prefix for RPC functions
+  // Only ever act on the current mode's tables. Never retry against the other
+  // prefix: an action in training mode must not be able to touch live records.
   const tablePrefix = appState.dbMode === "production" ? "prod" : "train";
-  const expectedTableName = `${tablePrefix}_callings`;
+  const action = isDeleteMistake ? "Delete" : "Archive";
 
-  console.log(
-    `[Delete] Current mode: ${appState.dbMode}, table: ${expectedTableName}, id: ${id}`,
+  const { error } = await supabase.rpc(
+    isDeleteMistake
+      ? "delete_calling_permanently_v2"
+      : "move_calling_to_archive_v2",
+    { row_id: id, table_prefix: tablePrefix },
   );
 
-  if (isDeleteMistake) {
-    // Try to delete from current mode's table
-    let result = await supabase.rpc("delete_calling_permanently_v2", {
-      row_id: id,
-      table_prefix: tablePrefix,
-    });
-    error = result.error;
+  if (error) {
+    console.error(
+      `[${action}] Failed for id ${id} in ${tablePrefix}_callings:`,
+      error,
+    );
 
-    // If not found, try the other table (handles stale data after mode switches)
-    if (error && error.message?.includes("No calling found")) {
-      const otherPrefix = tablePrefix === "prod" ? "train" : "prod";
-      console.warn(
-        `[Delete] Record not found in ${expectedTableName}, trying ${otherPrefix}_callings...`,
-      );
-
-      result = await supabase.rpc("delete_calling_permanently_v2", {
-        row_id: id,
-        table_prefix: otherPrefix,
-      });
-      error = result.error;
-
-      if (!error) {
-        console.log(
-          `[Delete] Successfully deleted from ${otherPrefix}_callings`,
-        );
-        // Reload data to sync with correct table
-        await fetchCallings();
-      }
-    }
-
-    if (error) {
-      console.error("Permanent delete RPC error:", error);
-      console.error(
-        `[Delete] Failed to delete from both prod_callings and train_callings`,
-      );
+    if (error.message?.includes("No calling found")) {
+      // The list on screen is stale, so reload it
+      await showModalAlert(t("error_not_found"));
+      await fetchCallings();
+    } else {
       await showModalAlert(
-        t("error_perm_delete_failed", { message: error.message }),
+        t(
+          isDeleteMistake ? "error_perm_delete_failed" : "error_archive_failed",
+          { message: error.message },
+        ),
       );
-      renderCurrentPage();
-      return false;
-    }
-  } else {
-    // Try to archive from current mode's table
-    let result = await supabase.rpc("move_calling_to_archive_v2", {
-      row_id: id,
-      table_prefix: tablePrefix,
-    });
-    error = result.error;
-
-    // If not found, try the other table (handles stale data after mode switches)
-    if (error && error.message?.includes("No calling found")) {
-      const otherPrefix = tablePrefix === "prod" ? "train" : "prod";
-      console.warn(
-        `[Archive] Record not found in ${expectedTableName}, trying ${otherPrefix}_callings...`,
-      );
-
-      result = await supabase.rpc("move_calling_to_archive_v2", {
-        row_id: id,
-        table_prefix: otherPrefix,
-      });
-      error = result.error;
-
-      if (!error) {
-        console.log(
-          `[Archive] Successfully archived from ${otherPrefix}_callings`,
-        );
-        // Reload data to sync with correct table
-        await fetchCallings();
-      }
     }
 
-    if (error) {
-      console.error("Archive RPC error:", error);
-      console.error(
-        `[Archive] Failed to archive from both prod_callings and train_callings`,
-      );
-      await showModalAlert(
-        t("error_archive_failed", { message: error.message }),
-      );
-      renderCurrentPage();
-      return false;
-    }
+    renderCurrentPage();
+    return false;
   }
 
   appState.callings = appState.callings.filter((calling) => calling.id !== id);

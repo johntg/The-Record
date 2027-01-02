@@ -117,8 +117,8 @@
   "error_archive_in_progress": "E le mafai ona fa'aputu se mea e iai le va'aiga 'O Lo'o Faia'. Fa'amolemole suia le va'aiga.",
   "confirm_delete_mistake": "O lenei mea ua fa'ailoa \"Mea Sese: TAPE\".\n\nIgoa: {name}\n\nTomi le OK e aveese tumau ai mai le faleola.\nE le mafai ona fa'afo'i lenei mea.",
   "confirm_archive": "Fa'aputu lenei mea?",
-  "error_perm_delete_failed": "Na le mafai ona tape tumau le mea: {message}\n\nE le'i maua le fa'amaumauga i so'o se laulau o le faleola. Atonu ua uma ona tapea.",
-  "error_archive_failed": "Na le mafai ona fa'aputu le mea: {message}\n\nE le'i maua le fa'amaumauga i so'o se laulau o le faleola. Atonu ua uma ona fa'aputu.",
+  "error_perm_delete_failed": "Na le mafai ona tape tumau le mea: {message}",
+  "error_archive_failed": "Na le mafai ona fa'aputu le mea: {message}",
 
   "reports_subtitle": "FILIFILI LE LIPOTI SOSOO AI FA'AGAOSI",
   "report_stake_business": "Galuega a le Fa'apotopotoga i Itu",
