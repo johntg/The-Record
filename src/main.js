@@ -2565,6 +2565,12 @@ function renderLogin() {
       return t("login_err_email_not_confirmed");
     }
 
+    // Supabase reports an email with no account as "otp_disabled", because we
+    // request codes with shouldCreateUser: false.
+    if (/signups not allowed for otp/i.test(error?.message || "")) {
+      return t("login_unregistered_email");
+    }
+
     if (errorCode === "otp_disabled") {
       return t("login_err_otp_disabled");
     }
@@ -2698,26 +2704,10 @@ function renderLogin() {
     userEmail = normalizeEmail(document.getElementById("email-input").value);
     if (!userEmail) return;
 
-    message.textContent = t("login_checking");
-    message.classList.remove("error");
-
-    const { data: memberRow, error: memberLookupError } = await supabase
-      .from("members")
-      .select("email")
-      .eq("email", userEmail)
-      .maybeSingle();
-
-    if (!memberLookupError && !memberRow) {
-      message.textContent = t("login_unregistered_email");
-      message.classList.add("error");
-      return;
-    }
-
+    // No members lookup here: signed-out visitors cannot read that table.
+    // Supabase rejects unknown emails itself (see formatOtpRequestError).
     message.textContent = t("login_sending_code");
     message.classList.remove("error");
-
-    // Store email so it persists across page reloads (but will be cleared on database switch)
-    localStorage.setItem("otp-email", userEmail);
 
     const dbModeLabel = (appState.dbMode || "production").toUpperCase();
     console.log(
@@ -2739,6 +2729,10 @@ function renderLogin() {
       message.classList.add("error");
       return;
     }
+
+    // Store email so a page reload returns to the code step. Only once a code
+    // has been sent, so a rejected email does not skip to that step.
+    localStorage.setItem("otp-email", userEmail);
 
     // Success: Hide email form, show code form
     showCodeStep(userEmail);
@@ -3285,17 +3279,6 @@ async function startApp() {
     return;
   }
 
-  try {
-    await fetchReferenceData();
-  } catch (error) {
-    console.error("Error fetching members:", error);
-    showFatalError(
-      t("fatal_load_error"),
-      error?.message || t("fatal_fetch_members"),
-    );
-    return;
-  }
-
   supabase.auth.onAuthStateChange((event) => {
     console.log("Auth state changed:", event);
   });
@@ -3320,6 +3303,19 @@ async function startApp() {
       renderLogin();
       return;
     }
+  }
+
+  // Must come after the session is known: members is only readable when
+  // signed in, and a session restored from the cookie starts signed out.
+  try {
+    await fetchReferenceData();
+  } catch (error) {
+    console.error("Error fetching members:", error);
+    showFatalError(
+      t("fatal_load_error"),
+      error?.message || t("fatal_fetch_members"),
+    );
+    return;
   }
 
   const matchedMember =
