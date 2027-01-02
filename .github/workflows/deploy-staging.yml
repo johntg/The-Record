@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Generate build metadata
+        run: npm run build:meta
+
       - name: Build staging site
         run: npm run build:staging
         env:
