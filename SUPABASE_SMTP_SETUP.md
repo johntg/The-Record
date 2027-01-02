@@ -1,207 +1,115 @@
-# Supabase Custom SMTP Setup
+# Supabase email setup (Resend)
 
-This guide explains how to configure custom SMTP (Gmail/Google Workspace) for sending OTP authentication emails, avoiding Supabase's default email service rate limits.
+The Record signs people in with a 6-digit code sent by email. Supabase creates the code and sends it through [Resend](https://resend.com) over SMTP. If email isn't working, nobody new can sign in.
 
-## Why Custom SMTP?
+Supabase's built-in email service isn't suitable: it sends only 2 emails per hour, and only to members of the Supabase project's team.
 
-Supabase's default email service has strict rate limits:
+## Projects to configure
 
-- Limited emails per hour
-- Rate limits triggered during group logins
-- Can block legitimate users during peak times
+Production and staging are separate Supabase projects, each with its own SMTP settings. Changing one doesn't affect the other.
 
-Using Gmail's SMTP provides:
+| Environment | Project ID             | SMTP settings                                                                    |
+| ----------- | ---------------------- | -------------------------------------------------------------------------------- |
+| Production  | `rcelzqrloxykyqnyosxc` | [Open](https://supabase.com/dashboard/project/rcelzqrloxykyqnyosxc/auth/smtp) |
+| Staging     | `lpknsbiwoqcvqthkbsrr` | [Open](https://supabase.com/dashboard/project/lpknsbiwoqcvqthkbsrr/auth/smtp) |
 
-- Much higher sending limits (500-2000 emails per day for Gmail)
-- Reliable delivery from your trusted email address
-- Professional appearance
-- Consistent service for both production and training databases
+Training mode needs no setup of its own. It uses the same Supabase project, and so the same email settings, as the site it's running on.
 
-## Prerequisites
+## Before you start
 
-- A Gmail or Google Workspace account
-- Access to both Supabase project dashboards
-- Admin rights to configure authentication settings
+You need:
 
-## Step 1: Generate Gmail App Password
+- access to the Resend account
+- permission to change authentication settings in the Supabase project
 
-Gmail requires app-specific passwords for third-party applications like Supabase.
+## Step 1: Check the sending domain in Resend
 
-1. **Go to Gmail App Passwords page:**
-   - Visit: https://myaccount.google.com/apppasswords
-   - You may need to enable 2-factor authentication first if not already enabled
+1. Open [Domains](https://resend.com/domains).
+2. Check that the domain you send from is marked **Verified**. If it isn't, add the DNS records Resend shows, then wait for it to verify.
 
-2. **Create a new app password:**
-   - Click "Select app" → Choose "Mail" or "Other (custom name)"
-   - Enter "Supabase" or "The Record" as the app name
-   - Click "Generate"
+The sender address in Step 3 must be on this domain.
 
-3. **Copy the 16-character password:**
-   - It will look like: `xxxx xxxx xxxx xxxx`
-   - Remove spaces when using it: `xxxxxxxxxxxxxxxx`
-   - **Important:** Save this password securely - you won't be able to see it again
+## Step 2: Create an API key
 
-## Step 2: Configure Production Database SMTP
+1. Open [API Keys](https://resend.com/api-keys) and create a key.
+2. Name it after the environment, such as "The Record staging".
+3. Choose **Sending access**, which is all it needs.
+4. Copy the key. It starts with `re_`, and Resend shows it only once.
 
-1. **Open production Supabase project:**
-   - Go to: https://supabase.com/dashboard/project/rcelzqrloxykyqnyosxc/settings/auth
-   - Or: Your project dashboard → Settings → Authentication
+Use a different key for each environment, so you can replace one without breaking the other.
 
-2. **Scroll to "SMTP Settings" section**
+## Step 3: Enter the settings in Supabase
 
-3. **Enable Custom SMTP:**
-   - Toggle "Enable Custom SMTP" to ON
+1. Open the SMTP settings using the links above. To find them by hand, go to **Authentication**, then **Email** under Notifications, then **SMTP Settings**.
+2. Turn on custom SMTP.
+3. Enter these values:
 
-4. **Fill in SMTP configuration:**
+   | Field        | Value                                                 |
+   | ------------ | ----------------------------------------------------- |
+   | Sender email | An address on your verified domain                    |
+   | Sender name  | `The Record`                                          |
+   | Host         | `smtp.resend.com`                                     |
+   | Port         | `465`                                                 |
+   | Username     | `resend` (this exact word, not an email address)      |
+   | Password     | The API key from Step 2                               |
 
-   ```
-   SMTP Host:         smtp.gmail.com
-   SMTP Port:         587
-   SMTP User:         your-email@gmail.com
-   SMTP Pass:         [your-16-character-app-password]
-   SMTP Sender Email: your-email@gmail.com
-   SMTP Sender Name:  The Record
-   ```
+4. Save.
 
-5. **Save changes**
+## Step 4: Check the rate limit
 
-6. **Test configuration:**
-   - Click "Send test email" if available
-   - Or request an OTP code through your app to verify
+Turning on custom SMTP in the dashboard sets Supabase's limit to 30 emails per hour for the whole project. If more people than that might sign in within an hour, raise it under **Authentication**, then **Rate Limits**.
 
-## Step 3: Configure Training Database SMTP
+Resend has its own limits. At the time of writing, its free plan allows 100 emails a day and 3,000 a month, counted across everything the account sends. See [Resend's current limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
 
-1. **Open training Supabase project:**
-   - Go to: https://supabase.com/dashboard/project/uyyptbytjuxavqddpecj/settings/auth
-   - Or: Your project dashboard → Settings → Authentication
+## Step 5: Check the email template
 
-2. **Repeat the same SMTP configuration:**
-   - Use the **same Gmail account and app password** as production
-   - This ensures consistent behavior across environments
+Codes are sent using the **Magic Link** template, under **Authentication**, then **Email**. It must contain `{{ .Token }}`, or the email will arrive without a code. For example:
 
-## Step 4: Email Template Configuration (Optional)
+```html
+<h2>Your login code for The Record</h2>
+<p>Your 6-digit verification code is:</p>
+<h1>{{ .Token }}</h1>
+<p>If you didn't request this code, you can ignore this email.</p>
+```
 
-Supabase allows you to customize the email templates for OTP codes:
+## Step 6: Test it
 
-1. **Go to Email Templates:**
-   - Authentication → Email Templates in Supabase dashboard
-
-2. **Customize "Magic Link" template:**
-   - This template is used for OTP codes
-   - Add your organization branding
-   - Keep the `{{ .Token }}` placeholder for the 6-digit code
-
-3. **Example customization:**
-   ```html
-   <h2>Your login code for The Record</h2>
-   <p>Your 6-digit verification code is:</p>
-   <h1>{{ .Token }}</h1>
-   <p>This code expires in 60 seconds.</p>
-   <p>If you didn't request this code, you can safely ignore this email.</p>
-   ```
-
-## Step 5: Verify Configuration
-
-### Test Production:
-
-1. Open your app in production mode
-2. Enter your email address
-3. Click "Email me a 6-digit code"
-4. Check your email - it should arrive from `your-email@gmail.com`
-5. Enter the code to complete login
-
-### Test Training:
-
-1. Switch to training mode using the database toggle
-2. Enter your email address
-3. Request a new code
-4. Verify it arrives from the same Gmail address
-5. Complete login with the code
+1. Open the site for the environment you changed and sign out.
+2. Request a code using an email address that's registered in that environment.
+3. Check that the email arrives and the code signs you in.
+4. Check that the email appears in [Resend's email log](https://resend.com/emails).
 
 ## Troubleshooting
 
-### "Invalid credentials" error
+Start with these two places:
 
-- **Cause:** Wrong app password or username
-- **Solution:**
-  - Verify you're using the app password, not your regular Gmail password
-  - Ensure email address is correct
-  - Generate a new app password if needed
+- **Supabase:** **Logs**, then **Auth**, shows the error for each failed attempt.
+- **Resend:** the [email log](https://resend.com/emails) shows every email it accepted, and whether it was delivered.
 
-### "Connection refused" error
+### "Supabase Auth hit a backend error"
 
-- **Cause:** Port or host configuration issue
-- **Solution:**
-  - Verify port is `587` (not 465 or 25)
-  - Verify host is `smtp.gmail.com`
-  - Check your network allows outbound SMTP connections
+The app shows this for any server error from Supabase, and suggests recreating the user. Check the Auth log before doing that. If it says `Error sending magic link email`, the problem is email sending, not the user's account.
 
-### Emails not arriving
+Then look for the attempt in Resend's email log:
 
-- **Cause:** Could be several issues
-- **Solution:**
-  1. Check Gmail "Sent" folder to confirm emails were sent
-  2. Check recipient's spam folder
-  3. Verify the email template includes `{{ .Token }}`
-  4. Check Gmail sending limits (500/day for free Gmail)
+- **It isn't there:** Resend probably refused the connection or the sender. Check the host, port and username, and that the sender's domain is verified. Then create a new API key and enter it in Supabase, as the saved one may have been deleted.
+- **It's there but failed:** open it to see the reason.
 
-### "Daily sending limit exceeded"
+### The email doesn't arrive, but the app shows no error
 
-- **Cause:** Gmail's daily limit reached
-- **Solution:**
-  - Free Gmail: 500 emails/day limit
-  - Google Workspace: 2000 emails/day limit
-  - Consider upgrading to Google Workspace for higher limits
-  - Monitor usage and spread logins across multiple days if possible
+1. Check the spam folder.
+2. Find the email in Resend's log and check whether it was delivered, bounced or suppressed.
 
-### Rate limiting during group logins
+### The email arrives without a code
 
-- **Gmail limits:** 500 emails/day (free) or 2000/day (Workspace)
-- **Best practices:**
-  - If you have more than 50 users logging in on the same day, consider Google Workspace
-  - Encourage users to stay logged in (2-hour sessions) to reduce OTP requests
-  - Consider implementing a "remember this device" feature for future versions
+Add `{{ .Token }}` to the Magic Link template (Step 5).
 
-## Security Considerations
+### Rate limit errors
 
-1. **App Password Security:**
-   - Treat the app password like a regular password
-   - Never commit it to git
-   - Store it only in Supabase dashboard settings
-   - Rotate it periodically (every 6-12 months)
+Check Supabase's hourly limit (Step 4) and the [Resend usage page](https://resend.com/settings/usage). Resend doesn't retry emails refused because a quota was reached, so the person needs to request a new code later.
 
-2. **Email Access:**
-   - Anyone with access to your Gmail account can see sent OTP codes
-   - Consider using a dedicated Google Workspace account for the app
-   - Enable 2FA on the Gmail account
+## Keeping the API key safe
 
-3. **Rate Limiting:**
-   - Custom SMTP still respects Supabase's rate limiting on OTP generation
-   - This prevents abuse even with unlimited email sending
-
-## Google Workspace (Optional Upgrade)
-
-For organizations with many users, consider upgrading to Google Workspace:
-
-**Benefits:**
-
-- 2000 emails/day (4x more than free Gmail)
-- Professional domain email (e.g., `noreply@yourdomain.com`)
-- Better reliability and support
-- Organizational control and admin features
-
-**Cost:** Starting at $6/user/month (or a shared account just for app emails)
-
-**Setup:** Same as Gmail, just use your workspace email and app password
-
-## Summary
-
-After completing this setup:
-
-✅ OTP codes sent via reliable Gmail SMTP  
-✅ Both production and training use same email configuration  
-✅ No more Supabase rate limit errors during group logins  
-✅ Professional email appearance  
-✅ Higher sending limits (500-2000 emails/day)
-
-Your app is now ready to handle authentication for all your users without email delivery issues!
+- Store the key only in Supabase's SMTP settings. Never commit it or paste it into chat or tickets.
+- If a key might have been exposed, create a new one, enter it in Supabase and test sign-in. Then delete the old key in Resend.
+- Anyone with access to the Resend account may be able to read sent emails, including sign-in codes. Limit who has access and turn on two-factor authentication.
